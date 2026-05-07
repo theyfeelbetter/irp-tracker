@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRP Trade Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0c0f;--surface:#111318;--surface2:#181c22;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--text:#e8eaf0;--text2:#8a8f9e;--text3:#4a5060;--accent:#4af0a0;--accent2:#0d8a50;--sell:#f05060;--sell2:#8a1020;--warn:#f0b040;--warn2:#8a6010;--mono:'IBM Plex Mono',monospace;--sans:'Noto Sans KR',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;min-height:100vh;}
+.header{background:var(--surface);border-bottom:1px solid var(--border2);padding:14px 20px;position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;}
+.logo{font-family:var(--mono);font-size:12px;color:var(--accent);letter-spacing:.12em;}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:5px;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.status-txt{font-size:11px;color:var(--text2);font-family:var(--mono);}
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);padding:0 20px;}
+.tab{font-size:12px;padding:9px 14px;cursor:pointer;color:var(--text3);border:none;background:none;border-bottom:2px solid transparent;font-family:var(--sans);transition:color .15s;}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent);}
+.pane{display:none;padding:18px 20px;max-width:680px;margin:0 auto;}
+.pane.on{display:block;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:10px;color:var(--text2);font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;}
+.field input,.field select{background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-size:13px;padding:8px 11px;border-radius:5px;font-family:var(--sans);outline:none;transition:border-color .15s;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.field select option{background:var(--surface2);}
+.btn{width:100%;padding:10px;border:none;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--sans);transition:opacity .15s;}
+.btn:hover{opacity:.85;}
+.btn-sell{background:var(--sell);color:#fff;}
+.rec-card{background:var(--surface);border:1px solid var(--border2);border-radius:7px;padding:13px;position:relative;overflow:hidden;margin-bottom:10px;}
+.rec-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.rec-card.w::before{background:var(--warn);}
+.rec-card.r::before{background:var(--accent);animation:blink 1s infinite;}
+.rec-card.d::before{background:var(--text3);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+.rec-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px;}
+.rec-name{font-size:13px;font-weight:500;}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;font-family:var(--mono);}
+.bw{background:rgba(240,176,64,.15);color:var(--warn);}
+.br{background:rgba(74,240,160,.15);color:var(--accent);}
+.bd{background:rgba(74,80,96,.2);color:var(--text3);}
+.nums{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:9px;}
+.nb{display:flex;flex-direction:column;gap:2px;}
+.nl{font-size:10px;color:var(--text3);font-family:var(--mono);}
+.nv{font-size:13px;font-family:var(--mono);}
+.nv.sc{color:var(--sell);}
+.nv.bc{color:var(--accent);}
+.prog-wrap{margin-bottom:9px;}
+.prog-label{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:4px;}
+.prog-bar{height:4px;background:var(--surface2);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:2px;transition:width .4s;}
+.pn{background:linear-gradient(90deg,var(--accent2),var(--accent));}
+.pw{background:linear-gradient(90deg,var(--warn2),var(--warn));}
+.ph{background:linear-gradient(90deg,var(--sell2),var(--sell));}
+.rbtn{flex:1;padding:6px;border-radius:4px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;cursor:pointer;font-family:var(--sans);transition:all .15s;}
+.rbtn:hover{border-color:var(--accent);color:var(--accent);}
+.rbtn.danger:hover{border-color:var(--sell);color:var(--sell);}
+.aitem{background:var(--surface);border:1px solid var(--border);border-radius:5px;padding:10px 13px;display:flex;align-items:flex-start;gap:10px;margin-bottom:7px;}
+.adot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.adot.g{background:var(--accent);}
+.adot.y{background:var(--warn);}
+.adot.r{background:var(--sell);}
+.adot.x{background:var(--text3);}
+.atext{font-size:12px;color:var(--text2);line-height:1.5;flex:1;}
+.atime{font-size:10px;color:var(--text3);font-family:var(--mono);white-space:nowrap;}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px;}
+.sc2{background:var(--surface);border:1px solid var(--border2);border-radius:6px;padding:11px 13px;}
+.slabel{font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:3px;}
+.sval{font-size:17px;font-weight:500;font-family:var(--mono);}
+.divider{height:1px;background:var(--border);margin:14px 0;}
+.empty{text-align:center;padding:40px 0;color:var(--text3);font-size:12px;}
+.check-row{display:flex;align-items:center;gap:9px;margin-bottom:9px;}
+.check-row input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;}
+.check-row label{font-size:12px;color:var(--text2);}
+.note{background:rgba(74,240,160,.05);border:1px solid rgba(74,240,160,.15);border-radius:5px;padding:10px 13px;font-size:11px;color:var(--text2);line-height:1.7;margin-top:9px;}
+.presets{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap;}
+.pb{font-size:10px;padding:3px 9px;border-radius:3px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--mono);}
+.pb:hover{border-color:var(--accent);color:var(--accent);}
+.ci{background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-size:12px;padding:6px 9px;border-radius:4px;font-family:var(--sans);outline:none;}
+.ci:focus{border-color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="header">
+  <span class="logo">IRP · TRADE TRACKER</span>
+  <span><span class="status-dot"></span><span class="status-txt">LIVE MONITORING</span></span>
+</div>
+<div class="tabs">
+  <button class="tab on" onclick="switchTab('record',this)">매도기록</button>
+  <button class="tab" onclick="switchTab('watchlist',this)">매수대기</button>
+  <button class="tab" onclick="switchTab('log',this)">알람로그</button>
+  <button class="tab" onclick="switchTab('summary',this)">요약</button>
+</div>
+
+<div id="pane-record" class="pane on">
+  <div style="font-size:11px;color:var(--text2);margin-bottom:12px;font-family:var(--mono)">▸ 매도 체결가 기록 → 자동 매수 타이밍 계산</div>
+  <div class="form-grid">
+    <div class="field"><label>종목명</label>
+      <select id="f-ticker">
+        <option value="">직접 입력...</option>
+        <option>SOL AI반도체체소부장</option><option>RISE 미국AI클라우드인프라</option>
+        <option>TIGER 배당커버드콜액티브</option><option>KODEX 미국배당커버드콜액티브</option>
+        <option>PLUS 고배당주위클리고정커버드콜</option><option>SOL 미국나스닥100</option>
+        <option>TIGER 미국배당다우존스</option><option>TIGER 미국S&P500</option>
+        <option>TIGER 코리아아이퓨처머노이드로봇산업</option><option>1Q 미국우주항공테크</option>
+      </select>
+    </div>
+    <div class="field" id="cw" style="display:none"><label>종목명 직접입력</label>
+      <input type="text" id="f-custom" placeholder="종목명" /></div>
+  </div>
+  <div class="form-grid">
+    <div class="field"><label>매도 체결가 (원)</label><input type="number" id="f-sell" placeholder="예: 32800"/></div>
+    <div class="field"><label>매도 수량 (주)</label><input type="number" id="f-qty" placeholder="예: 50"/></div>
+  </div>
+  <div class="field" style="margin-bottom:9px"><label>목표 매수가 방식</label>
+    <select id="f-mode" onchange="updateMode()">
+      <option value="pct">매도가 대비 % 하락</option>
+      <option value="fixed">절대가격 직접 입력</option>
+      <option value="kospi">코스피 조정률 연동</option>
+    </select>
+  </div>
+  <div id="bpct">
+    <div class="field" style="margin-bottom:4px"><label>하락 목표 (%)</label><input type="number" id="f-pct" value="10"/></div>
+    <div class="presets">
+      <button class="pb" onclick="document.getElementById('f-pct').value=5">-5%</button>
+      <button class="pb" onclick="document.getElementById('f-pct').value=10">-10%</button>
+      <button class="pb" onclick="document.getElementById('f-pct').value=15">-15%</button>
+      <button class="pb" onclick="document.getElementById('f-pct').value=20">-20%</button>
+      <button class="pb" onclick="document.getElementById('f-pct').value=25">-25%</button>
+    </div>
+  </div>
+  <div id="bfixed" style="display:none"><div class="field"><label>목표 매수가 (원)</label><input type="number" id="f-fixed" placeholder="예: 29500"/></div></div>
+  <div id="bkospi" style="display:none">
+    <div class="form-grid">
+      <div class="field"><label>현재 코스피</label><input type="number" id="f-kn" value="7380"/></div>
+      <div class="field"><label>목표 코스피</label><input type="number" id="f-kt" placeholder="예: 6500"/></div>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="form-grid">
+    <div class="field"><label>매도 사유</label>
+      <select id="f-reason"><option>고점 수익실현</option><option>손절 (방향 전환)</option><option>리밸런싱</option><option>지정학 리스크 대응</option><option>기타</option></select>
+    </div>
+    <div class="field"><label>알람 조건</label>
+      <select id="f-alert"><option value="price">목표가 도달 시</option><option value="pct5">-5% 구간마다</option><option value="stage">3단계 분할 알람</option></select>
+    </div>
+  </div>
+  <div class="check-row" style="margin-top:5px"><input type="checkbox" id="f-rebuy" checked/><label for="f-rebuy">동일 종목 재매수 예정</label></div>
+  <button class="btn btn-sell" onclick="addRecord()" style="margin-top:10px">매도 기록 저장 + 알람 설정</button>
+  <div class="note">💡 저장 후 매수대기 탭에서 현재가를 입력하면 진행도와 알람이 자동 계산됩니다.<br>📱 localStorage 저장 — 같은 브라우저에서 기록이 유지됩니다.</div>
+</div>
+
+<div id="pane-watchlist" class="pane">
+  <div id="we" class="empty">매도 기록 없음<br><span style="font-size:11px">매도기록 탭에서 추가하세요</span></div>
+  <div id="wl"></div>
+</div>
+
+<div id="pane-log" class="pane">
+  <div id="le" class="empty">알람 이벤트 없음</div>
+  <div id="al"></div>
+</div>
+
+<div id="pane-summary" class="pane">
+  <div class="sgrid">
+    <div class="sc2"><div class="slabel">매도 기록</div><div class="sval" id="s1">0건</div></div>
+    <div class="sc2"><div class="slabel">매수 대기</div><div class="sval" id="s2" style="color:var(--warn)">0건</div></div>
+    <div class="sc2"><div class="slabel">타이밍 도달</div><div class="sval" id="s3" style="color:var(--accent)">0건</div></div>
+    <div class="sc2"><div class="slabel">완료</div><div class="sval" id="s4" style="color:var(--text3)">0건</div></div>
+  </div>
+  <div class="sc2" style="margin-bottom:9px"><div class="slabel">매도 확보 총액</div><div class="sval" id="s5" style="color:var(--sell);font-size:20px">0원</div></div>
+  <div class="sc2"><div class="slabel">목표 재매수 총액</div><div class="sval" id="s6" style="color:var(--accent);font-size:20px">0원</div></div>
+  <div class="divider"></div>
+  <div style="font-size:11px;color:var(--text2);line-height:1.9;font-family:var(--mono)">▸ 현재가 업데이트 → 매수대기 탭 각 종목<br>▸ 진행도 100% = 알람 발생<br>▸ localStorage 저장 (같은 브라우저 유지)</div>
+  <button class="btn" onclick="clearAll()" style="margin-top:14px;background:rgba(240,80,96,.1);color:var(--sell);border:1px solid rgba(240,80,96,.2)">전체 초기화</button>
+</div>
+
+<script>
+let records=[],alog=[];
+try{records=JSON.parse(localStorage.getItem('irp_r')||'[]');}catch(e){}
+try{alog=JSON.parse(localStorage.getItem('irp_a')||'[]');}catch(e){}
+
+function save(){try{localStorage.setItem('irp_r',JSON.stringify(records));localStorage.setItem('irp_a',JSON.stringify(alog));}catch(e){}}
+
+function switchTab(id,btn){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('pane-'+id).classList.add('on');
+  btn.classList.add('on');
+  if(id==='watchlist')rw();
+  if(id==='log')rl();
+  if(id==='summary')rs();
+}
+
+document.getElementById('f-ticker').addEventListener('change',function(){
+  document.getElementById('cw').style.display=this.value===''?'block':'none';
+});
+
+function updateMode(){
+  const m=document.getElementById('f-mode').value;
+  document.getElementById('bpct').style.display=m==='pct'?'block':'none';
+  document.getElementById('bfixed').style.display=m==='fixed'?'block':'none';
+  document.getElementById('bkospi').style.display=m==='kospi'?'block':'none';
+}
+
+function addRecord(){
+  const sel=document.getElementById('f-ticker').value;
+  const ticker=sel||document.getElementById('f-custom').value.trim();
+  const sp=parseFloat(document.getElementById('f-sell').value);
+  const qty=parseFloat(document.getElementById('f-qty').value);
+  const mode=document.getElementById('f-mode').value;
+  if(!ticker||isNaN(sp)||isNaN(qty)){pushLog('r','입력 오류','종목명·매도가·수량을 모두 입력해주세요.');rl();return;}
+  let tp=0,tn='';
+  if(mode==='pct'){const p=parseFloat(document.getElementById('f-pct').value)||10;tp=Math.round(sp*(1-p/100));tn=`매도가 -${p}%`;}
+  else if(mode==='fixed'){tp=parseFloat(document.getElementById('f-fixed').value);tn='절대가 지정';}
+  else{const kn=parseFloat(document.getElementById('f-kn').value)||7380;const kt=parseFloat(document.getElementById('f-kt').value);if(!kt){pushLog('r','오류','목표 코스피를 입력하세요.');rl();return;}tp=Math.round(sp*(kt/kn));tn=`코스피 ${((kt-kn)/kn*100).toFixed(1)}% 연동`;}
+  const at=document.getElementById('f-alert').value;
+  const stages=at==='stage'?[{label:'1차 -5%',price:Math.round(sp*.95),triggered:false},{label:'2차 -10%',price:Math.round(sp*.9),triggered:false},{label:'매수 타이밍',price:tp,triggered:false}]:null;
+  records.unshift({id:Date.now(),ticker,sellPrice:sp,qty,targetPrice:tp,targetNote:tn,reason:document.getElementById('f-reason').value,alertType:at,stages,rebuy:document.getElementById('f-rebuy').checked,currentPrice:null,status:'watching',soldAt:nt(),boughtAt:null});
+  save();pushLog('y',`매도 기록: ${ticker}`,`${fmt(sp)}원 ${qty}주 → 목표 ${fmt(tp)}원 (${tn})`);
+  document.getElementById('f-sell').value='';document.getElementById('f-qty').value='';document.getElementById('f-custom').value='';document.getElementById('f-ticker').value='';document.getElementById('cw').style.display='none';
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('pane-watchlist').classList.add('on');document.querySelectorAll('.tab')[1].classList.add('on');
+  rw();rs();
+}
+
+function rw(){
+  const list=document.getElementById('wl'),empty=document.getElementById('we');
+  if(!records.length){list.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  list.innerHTML=records.map(r=>{
+    const cur=r.currentPrice;
+    const prog=cur&&r.sellPrice!==r.targetPrice?Math.min(100,Math.max(0,Math.round((r.sellPrice-cur)/(r.sellPrice-r.targetPrice)*100))):0;
+    const fc=prog>80?'ph':prog>50?'pw':'pn';
+    const sc=r.status==='ready'?'r':r.status==='done'?'d':'w';
+    const bc=r.status==='ready'?'br':r.status==='done'?'bd':'bw';
+    const bt=r.status==='ready'?'🔔 매수 타이밍':r.status==='done'?'✓ 완료':'대기 중';
+    const sh=r.stages?r.stages.map(s=>`<div style="display:flex;justify-content:space-between;font-size:10px;color:${s.triggered?'var(--accent)':'var(--text3)'};font-family:var(--mono);margin-bottom:2px"><span>${s.triggered?'✓':'○'} ${s.label}</span><span>${fmt(s.price)}원</span></div>`).join(''):'';
+    return`<div class="rec-card ${sc}">
+      <div class="rec-top"><div class="rec-name">${r.ticker}</div><span class="badge ${bc}">${bt}</span></div>
+      <div class="nums">
+        <div class="nb"><div class="nl">매도가</div><div class="nv sc">${fmt(r.sellPrice)}</div></div>
+        <div class="nb"><div class="nl">현재가</div><div class="nv ${cur&&cur<r.sellPrice?'bc':''}">${cur?fmt(cur):'—'}</div></div>
+        <div class="nb"><div class="nl">목표가</div><div class="nv bc">${fmt(r.targetPrice)}</div></div>
+      </div>
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:7px">${r.qty}주 · ${r.reason} · ${r.targetNote}</div>
+      ${cur?`<div class="prog-wrap"><div class="prog-label"><span>목표까지</span><span>${prog}%</span></div><div class="prog-bar"><div class="prog-fill ${fc}" style="width:${prog}%"></div></div></div>`:''}
+      ${sh?`<div style="margin-bottom:7px">${sh}</div>`:''}
+      <div style="display:flex;gap:6px;margin-bottom:7px">
+        <input class="ci" type="number" placeholder="현재가 입력 (원)" id="cur-${r.id}" onkeydown="if(event.key==='Enter')up(${r.id})" style="flex:1"/>
+        <button class="rbtn" onclick="up(${r.id})" style="flex:0 0 auto;padding:5px 11px">업데이트</button>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="rbtn" onclick="md(${r.id})">✓ 매수 완료</button>
+        <button class="rbtn danger" onclick="del(${r.id})">삭제</button>
+      </div>
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:7px">매도: ${r.soldAt}${r.boughtAt?' · 매수: '+r.boughtAt:''}</div>
+    </div>`;
+  }).join('');
+}
+
+function up(id){
+  const r=records.find(r=>r.id===id);if(!r)return;
+  const val=parseFloat(document.getElementById('cur-'+id)?.value);if(isNaN(val)||val<=0)return;
+  const prev=r.currentPrice;r.currentPrice=val;
+  if(val<=r.targetPrice&&r.status==='watching'){r.status='ready';pushLog('g',`🔔 매수 타이밍: ${r.ticker}`,`목표가 ${fmt(r.targetPrice)}원 도달! 현재 ${fmt(val)}원 (${((val-r.sellPrice)/r.sellPrice*100).toFixed(1)}%)`);}
+  if(r.stages)r.stages.forEach(s=>{if(!s.triggered&&val<=s.price){s.triggered=true;pushLog(s.label==='매수 타이밍'?'g':'y',`${s.label}: ${r.ticker}`,`${fmt(s.price)}원 도달 · 현재 ${fmt(val)}원`);}});
+  if(r.alertType==='pct5'&&prev){const p1=Math.floor((r.sellPrice-prev)/r.sellPrice*20);const p2=Math.floor((r.sellPrice-val)/r.sellPrice*20);if(p2>p1)pushLog('y',`-5% 구간: ${r.ticker}`,`매도 대비 ${((val-r.sellPrice)/r.sellPrice*100).toFixed(1)}% · 현재 ${fmt(val)}원`);}
+  save();rw();rs();
+}
+
+function md(id){const r=records.find(r=>r.id===id);if(!r)return;r.status='done';r.boughtAt=nt();pushLog('x',`매수 완료: ${r.ticker}`,`${fmt(r.currentPrice||r.targetPrice)}원 · ${r.qty}주`);save();rw();rs();}
+function del(id){if(!confirm('삭제하시겠습니까?'))return;records=records.filter(r=>r.id!==id);save();rw();rs();}
+function clearAll(){if(!confirm('전체 초기화?'))return;records=[];alog=[];save();rw();rl();rs();}
+
+function pushLog(type,title,body){alog.unshift({type,title,body,time:nt()});if(alog.length>100)alog.pop();save();}
+
+function rl(){
+  const el=document.getElementById('al'),em=document.getElementById('le');
+  if(!alog.length){el.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  el.innerHTML=alog.map(a=>`<div class="aitem"><div class="adot ${a.type}"></div><div class="atext"><strong style="color:var(--text)">${a.title}</strong><br>${a.body}</div><div class="atime">${a.time}</div></div>`).join('');
+}
+
+function rs(){
+  document.getElementById('s1').textContent=records.length+'건';
+  document.getElementById('s2').textContent=records.filter(r=>r.status==='watching').length+'건';
+  document.getElementById('s3').textContent=records.filter(r=>r.status==='ready').length+'건';
+  document.getElementById('s4').textContent=records.filter(r=>r.status==='done').length+'건';
+  document.getElementById('s5').textContent=fmt(records.reduce((s,r)=>s+r.sellPrice*r.qty,0))+'원';
+  document.getElementById('s6').textContent=fmt(records.reduce((s,r)=>s+r.targetPrice*r.qty,0))+'원';
+}
+
+function fmt(n){return n?Math.round(n).toLocaleString('ko-KR'):'—';}
+function nt(){return new Date().toLocaleString('ko-KR',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});}
+
+rw();rs();rl();
+</script>
+</body>
+</html>
